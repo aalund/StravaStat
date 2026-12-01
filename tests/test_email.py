@@ -1,6 +1,9 @@
 import unittest
+import contextlib
+import io
 from email.message import EmailMessage
 
+from stravastat import email as email_module
 from stravastat.email import build_message, parse_port, subject_for
 
 
@@ -38,6 +41,29 @@ class TestSubjectFor(unittest.TestCase):
     def test_without_recommendation(self):
         subject = subject_for({"recommended_ftp_watts": None})
         self.assertEqual(subject, "StravaStat: ingen FTP-anbefaling denne uge")
+
+
+class TestMainLogging(unittest.TestCase):
+    def test_logs_params_without_password(self):
+        buffer = io.StringIO()
+        with self.assertRaises(FileNotFoundError), contextlib.redirect_stdout(buffer):
+            email_module.main(
+                [
+                    "--report", "/nonexistent/report.json",
+                    "--to", "to@example.com",
+                    "--host", "smtp.example.com",
+                    "--port", "465",
+                    "--user", "user@example.com",
+                    "--password", "SECRET123",
+                ]
+            )
+        output = buffer.getvalue()
+        self.assertIn("SMTP_HOST: smtp.example.com", output)
+        self.assertIn("SMTP_PORT: 465", output)
+        self.assertIn("SMTP_USER: user@example.com", output)
+        self.assertIn("til: to@example.com", output)
+        self.assertIn("password: (skjult, 9 tegn)", output)
+        self.assertNotIn("SECRET123", output)
 
 
 if __name__ == "__main__":

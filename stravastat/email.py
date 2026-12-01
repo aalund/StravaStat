@@ -94,9 +94,20 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
+    from_addr = args.from_addr or args.user or args.to
+    print(
+        "Mail-parametre:\n"
+        f"  SMTP_HOST: {args.host}\n"
+        f"  SMTP_PORT: {args.port}\n"
+        f"  SMTP_USER: {args.user}\n"
+        f"  fra: {from_addr}\n"
+        f"  til: {args.to}\n"
+        f"  password: (skjult, {len(args.password)} tegn)"
+    )
+
     with open(args.report, encoding="utf-8") as fh:
         report = json.load(fh)
-    message = build_message(subject_for(report), render(report), args.to, args.from_addr)
+    message = build_message(subject_for(report), render(report), args.to, from_addr)
     try:
         send_email(message, args.host, args.port, args.user, args.password)
     except (smtplib.SMTPException, OSError) as exc:
